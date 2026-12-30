@@ -27,6 +27,18 @@ const TV_FOOTER_MARGIN = 8;
 const TV_TOP_PADDING = 14;
 const TV_BOTTOM_PADDING = 8;
 const TV_REMOTE_HINTS = 'D-pad  Move   ·   OK  Open channel';
+// Focus requests can fire before the splash screen / navigation transition
+// finishes, so retry briefly until a tile actually receives focus.
+const TV_FOCUS_RETRY_DELAYS_MS = [80, 200, 450, 800, 1300] as const;
+
+function resolveFocusTargetId(preferredId: string | null): string | null {
+  if (preferredId !== null && CHANNELS.some((channel) => channel.id === preferredId)) {
+    return preferredId;
+  }
+  // On first load there is no remembered channel yet: focus the first tile
+  // so the viewer can press OK immediately instead of pressing Down first.
+  return CHANNELS[0]?.id ?? null;
+}
 
 export default function HomeScreen() {
   const isTV = Platform.isTV;
@@ -34,9 +46,12 @@ export default function HomeScreen() {
   const { width, height } = useWindowDimensions();
   const router = useRouter();
 
-  const [preferredFocusId, setPreferredFocusId] = useState<string | null>(null);
+  const [preferredFocusId, setPreferredFocusId] = useState<string | null>(() =>
+    isTV ? resolveFocusTargetId(getLastWatchedChannelId()) : null
+  );
   const lastFocusedIdRef = useRef<string | null>(null);
   const tileRefs = useRef(new Map<string, PressableInstance>());
+  const cancelFocusRetriesRef = useRef<(() => void) | null>(null);
 
   // Restore TV focus to the last watched channel tile whenever the grid
   // screen regains focus (initial launch and after coming back from a player).
@@ -45,25 +60,46 @@ export default function HomeScreen() {
       if (!isTV) {
         return undefined;
       }
-      const rememberedId = getLastWatchedChannelId() ?? lastFocusedIdRef.current;
-      const rememberedExists =
-        rememberedId !== null && CHANNELS.some((channel) => channel.id === rememberedId);
-      const targetId = (rememberedExists ? rememberedId : CHANNELS[0]?.id) ?? null;
+      const targetId = resolveFocusTargetId(
+        getLastWatchedChannelId() ?? lastFocusedIdRef.current
+      );
       setPreferredFocusId(targetId);
 
-      // Imperative request defers until the view is attached to the window,
-      // which covers screens that are still transitioning back into view.
+      // Imperative requests defer until the view is attached to the window
+      // and retry past the splash screen / navigation transition.
       let frame: number | undefined;
+      const timers: ReturnType<typeof setTimeout>[] = [];
+      const cancelRetries = () => {
+        if (frame !== undefined) {
+          cancelAnimationFrame(frame);
+          frame = undefined;
+        }
+        for (const timer of timers) {
+          clearTimeout(timer);
+        }
+        timers.length = 0;
+        if (cancelFocusRetriesRef.current === cancelRetries) {
+          cancelFocusRetriesRef.current = null;
+        }
+      };
+      cancelFocusRetriesRef.current?.();
+      cancelFocusRetriesRef.current = cancelRetries;
+
       if (targetId) {
-        frame = requestAnimationFrame(() => {
+        const attemptFocus = () => {
+          if (cancelFocusRetriesRef.current !== cancelRetries) {
+            return;
+          }
           requestTvFocus(tileRefs.current.get(targetId));
-        });
+        };
+        frame = requestAnimationFrame(attemptFocus);
+        for (const delay of TV_FOCUS_RETRY_DELAYS_MS) {
+          timers.push(setTimeout(attemptFocus, delay));
+        }
       }
 
       return () => {
-        if (frame !== undefined) {
-          cancelAnimationFrame(frame);
-        }
+        cancelRetries();
         setPreferredFocusId(null);
       };
     }, [isTV])
@@ -71,6 +107,9 @@ export default function HomeScreen() {
 
   const handleFocus = useCallback((channelId: string) => {
     lastFocusedIdRef.current = channelId;
+    // A tile now owns focus (either our target or one the viewer navigated
+    // to), so stop any pending retries instead of pulling focus back.
+    cancelFocusRetriesRef.current?.();
   }, []);
 
   const openChannel = useCallback(
@@ -120,6 +159,7 @@ export default function HomeScreen() {
           },
         ]}
         contentInsetAdjustmentBehavior="never"
+        focusable={false}
         bounces={false}
         overScrollMode="never"
         showsVerticalScrollIndicator={false}>
