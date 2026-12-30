@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "News TV",
+    "slug": "newstvapp",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "newstvapp",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B1220",
+    "ios": {
+      "bundleIdentifier": "com.newstvapp.tv",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.newstvapp.tv",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1424",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B1220",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      [
+        "@react-native-tvos/config-tv",
+        {
+          "isTV": true,
+          "androidTVRequired": false,
+          "androidTVBanner": "./assets/images/tv-banner.png",
+          "androidTVIcon": "./assets/images/tv-icon.png",
+          "removeFlipperOnAndroid": true
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
