@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Channel } from '@/constants/channels';
 import { Colors, Radius } from '@/constants/theme';
 
+import { DeveloperCredit } from './developer-credit';
 import { TvButton } from './tv-button';
 
 export type StatusBadgeTone = 'live' | 'warning' | 'neutral';
@@ -52,6 +53,7 @@ export function StatusPanel({
 }: StatusPanelProps) {
   const isTV = Platform.isTV;
   const insets = useSafeAreaInsets();
+  const insetRight = 20 + insets.right;
   const { width } = useWindowDimensions();
   const avatarSize = isTV ? (width >= 1200 ? 116 : 86) : 80;
   const ringSize = avatarSize + 14;
@@ -152,6 +154,9 @@ export function StatusPanel({
             {footnote}
           </Text>
         ) : null}
+        <DeveloperCredit
+          style={[styles.credit, isTV && styles.creditTv, { right: insetRight }]}
+        />
       </View>
     </View>
   );
@@ -306,5 +311,14 @@ const styles = StyleSheet.create({
   },
   footnoteTv: {
     fontSize: 12.5,
+  },
+  credit: {
+    position: 'absolute',
+    bottom: 2,
+    fontSize: 10.5,
+  },
+  creditTv: {
+    fontSize: 11.5,
+    lineHeight: 16,
   },
 });

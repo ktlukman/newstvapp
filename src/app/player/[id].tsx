@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DeveloperCredit } from '@/components/developer-credit';
 import { StatusPanel, type StatusAction } from '@/components/status-panel';
 import YoutubePlayer, { type YoutubePlayerHandle } from '@/components/youtube-player';
 import {
@@ -735,6 +736,19 @@ function PlayerStage({
           </View>
         </>
       )}
+      {issueContent ? null : (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.creditWrap,
+            {
+              right: insets.right + (isTV ? 20 : 12),
+              bottom: Math.max(insets.bottom, 8) + 6,
+            },
+          ]}>
+          <DeveloperCredit style={[styles.credit, isTV && styles.creditTv]} />
+        </View>
+      )}
     </View>
   );
 }
@@ -841,5 +855,18 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 11,
     marginTop: 2,
+  },
+  creditWrap: {
+    position: 'absolute',
+  },
+  credit: {
+    color: 'rgba(255, 255, 255, 0.55)',
+    fontSize: 10.5,
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  creditTv: {
+    fontSize: 11.5,
   },
 });

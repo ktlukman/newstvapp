@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DeveloperCredit } from '@/components/developer-credit';
 import { CHANNELS, getChannelInitials, type Channel } from '@/constants/channels';
 import { Colors, Radius } from '@/constants/theme';
 import { getLastWatchedChannelId, setLastWatchedChannelId } from '@/lib/last-watched';
@@ -267,8 +268,13 @@ export default function HomeScreen() {
               <Text style={styles.footerText} numberOfLines={1}>
                 {TV_REMOTE_HINTS}
               </Text>
+              <DeveloperCredit style={styles.footerCredit} />
             </View>
-          ) : null}
+          ) : (
+            <View style={styles.footerPhone}>
+              <DeveloperCredit />
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -415,5 +421,16 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 12,
     letterSpacing: 0.2,
+  },
+  footerCredit: {
+    position: 'absolute',
+    right: 0,
+    top: 2,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  footerPhone: {
+    marginTop: 18,
+    alignItems: 'flex-end',
   },
 });
